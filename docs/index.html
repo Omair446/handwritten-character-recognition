@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handwritten character recognition</title>
+  <meta name="description" content="Draw a digit or letter and a CNN trained on EMNIST recognizes it, entirely in your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b8f5d0'/%3E%3Cpath d='M19 49 31.5 15 45 49M24 37h16' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="band top">
+    <div>
+      <h1>Handwritten character recognition</h1>
+      <p>Draw a digit or a letter. A convolutional network trained on EMNIST reads it in your browser.</p>
+    </div>
+    <a class="pill" href="https://github.com/Omair446/handwritten-character-recognition">Source on GitHub</a>
+  </header>
+
+  <main class="stage">
+    <section class="board" aria-label="Drawing pad">
+      <div class="pad-frame">
+        <canvas id="pad" aria-label="Drawing pad. Draw one character with a finger, stylus or mouse."></canvas>
+        <p id="hint" class="hint">Sample drawing. Start writing to replace it.</p>
+      </div>
+      <div class="tools">
+        <button id="undo" type="button" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
+        <button id="clear" type="button" aria-keyshortcuts="Escape">Clear</button>
+        <fieldset class="modes">
+          <legend class="sr-only">Which characters to consider</legend>
+          <input type="radio" name="mode" id="mode-all" value="all" checked>
+          <label for="mode-all">All</label>
+          <input type="radio" name="mode" id="mode-digits" value="digits">
+          <label for="mode-digits">Digits</label>
+          <input type="radio" name="mode" id="mode-letters" value="letters">
+          <label for="mode-letters">Letters</label>
+        </fieldset>
+      </div>
+    </section>
+
+    <div class="answer" aria-live="polite">
+      <output id="glyph" class="glyph empty" for="pad">?</output>
+      <div>
+        <p id="confidence" class="confidence">&nbsp;</p>
+        <p id="kind" class="kind">Loading model</p>
+      </div>
+    </div>
+
+    <section class="ranks" aria-labelledby="ranks-title">
+      <h2 id="ranks-title">Other guesses</h2>
+      <ol id="ranks">
+        <li hidden><span class="label"></span><span class="bar"><i></i></span><span class="value"></span></li>
+        <li hidden><span class="label"></span><span class="bar"><i></i></span><span class="value"></span></li>
+        <li hidden><span class="label"></span><span class="bar"><i></i></span><span class="value"></span></li>
+        <li hidden><span class="label"></span><span class="bar"><i></i></span><span class="value"></span></li>
+      </ol>
+    </section>
+
+    <figure class="seen">
+      <canvas id="seen" width="28" height="28"></canvas>
+      <figcaption>What the network sees: your strokes redrawn into the 28 × 28 format of the EMNIST training images.</figcaption>
+    </figure>
+  </main>
+
+  <section class="band about" aria-labelledby="headline">
+    <div class="wrap">
+      <h2 id="headline">Reads about 9 in 10 unseen handwritten characters correctly</h2>
+      <dl class="figures">
+        <div class="key"><dt>Test accuracy</dt><dd id="m-accuracy">&nbsp;</dd></div>
+        <div><dt>Right answer in top 3</dt><dd id="m-top3">&nbsp;</dd></div>
+        <div><dt>Parameters</dt><dd id="m-params">&nbsp;</dd></div>
+        <div><dt>Model download</dt><dd id="m-size">&nbsp;</dd></div>
+        <div><dt>Last prediction here</dt><dd id="m-time">&nbsp;</dd></div>
+      </dl>
+      <div class="explain">
+        <div>
+          <h3>How it reads your drawing</h3>
+          <ol class="steps">
+            <li><strong>Normalize.</strong> Your strokes are redrawn white on black with a fixed pen width, scaled so the character fills a 24-pixel box in the middle of a 28 × 28 grid. That matches how the EMNIST images were made.</li>
+            <li><strong>Classify.</strong> Four convolution layers with batch normalization and max pooling turn the grid into features, and two dense layers score all 47 classes.</li>
+            <li><strong>Rank.</strong> A softmax turns the scores into probabilities. Digits and Letters restrict it to one group, which helps with look-alikes such as 0 and O.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>The network</h3>
+          <ol class="layers">
+            <li><b>Input</b><span>28 × 28</span></li>
+            <li><b>Conv 32</b><span>28 × 28</span></li>
+            <li><b>Max pool</b><span>14 × 14</span></li>
+            <li><b>Conv 64</b><span>14 × 14</span></li>
+            <li><b>Conv 64</b><span>14 × 14</span></li>
+            <li><b>Max pool</b><span>7 × 7</span></li>
+            <li><b>Conv 128</b><span>7 × 7</span></li>
+            <li><b>Max pool</b><span>3 × 3</span></li>
+            <li><b>Dense 256</b><span>dropout 0.3</span></li>
+            <li><b>Output</b><span>47 classes</span></li>
+          </ol>
+          <p class="note">EMNIST Balanced covers the digits, all 26 capitals and 11 lowercase letters. The lowercase forms of C, I, J, K, L, M, O, P, S, U, V, W, X, Y and Z look like their capitals, so the dataset merges them: draw a lowercase o and the answer is O.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="band foot">
+    <p>Built by Muhammad Umair with PyTorch. The network runs in plain JavaScript, with no libraries and no server.</p>
+    <nav aria-label="Links">
+      <a href="https://github.com/Omair446/handwritten-character-recognition">Source code</a>
+      <a href="https://www.nist.gov/itl/products-and-services/emnist-dataset">EMNIST dataset</a>
+      <a href="https://github.com/Omair446/handwritten-character-recognition/blob/main/LICENSE">MIT License</a>
+    </nav>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

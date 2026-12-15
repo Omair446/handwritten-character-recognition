@@ -1,0 +1,174 @@
+{
+  "name": "charnet",
+  "split": "balanced",
+  "classes": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "a",
+    "b",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "n",
+    "q",
+    "r",
+    "t"
+  ],
+  "mean": 0.17510417103767395,
+  "std": 0.3332371413707733,
+  "input": {
+    "size": 28,
+    "box": 24,
+    "stroke": 2.9
+  },
+  "metrics": {
+    "test_accuracy": 0.9002,
+    "top3_accuracy": 0.9943,
+    "parameters": 437135
+  },
+  "weights": "charnet.bin",
+  "layers": [
+    {
+      "type": "conv",
+      "in": 1,
+      "out": 32,
+      "kernel": 3,
+      "padding": 1,
+      "relu": true,
+      "weight": {
+        "offset": 0,
+        "length": 288
+      },
+      "bias": {
+        "offset": 1152,
+        "length": 32
+      }
+    },
+    {
+      "type": "maxpool",
+      "size": 2
+    },
+    {
+      "type": "conv",
+      "in": 32,
+      "out": 64,
+      "kernel": 3,
+      "padding": 1,
+      "relu": true,
+      "weight": {
+        "offset": 1280,
+        "length": 18432
+      },
+      "bias": {
+        "offset": 75008,
+        "length": 64
+      }
+    },
+    {
+      "type": "conv",
+      "in": 64,
+      "out": 64,
+      "kernel": 3,
+      "padding": 1,
+      "relu": true,
+      "weight": {
+        "offset": 75264,
+        "length": 36864
+      },
+      "bias": {
+        "offset": 222720,
+        "length": 64
+      }
+    },
+    {
+      "type": "maxpool",
+      "size": 2
+    },
+    {
+      "type": "conv",
+      "in": 64,
+      "out": 128,
+      "kernel": 3,
+      "padding": 1,
+      "relu": true,
+      "weight": {
+        "offset": 222976,
+        "length": 73728
+      },
+      "bias": {
+        "offset": 517888,
+        "length": 128
+      }
+    },
+    {
+      "type": "maxpool",
+      "size": 2
+    },
+    {
+      "type": "flatten"
+    },
+    {
+      "type": "dense",
+      "in": 1152,
+      "out": 256,
+      "relu": true,
+      "weight": {
+        "offset": 518400,
+        "length": 294912
+      },
+      "bias": {
+        "offset": 1698048,
+        "length": 256
+      }
+    },
+    {
+      "type": "dense",
+      "in": 256,
+      "out": 47,
+      "weight": {
+        "offset": 1699072,
+        "length": 12032
+      },
+      "bias": {
+        "offset": 1747200,
+        "length": 47
+      }
+    }
+  ]
+}
