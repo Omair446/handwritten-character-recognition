@@ -1,4 +1,5 @@
 import { CharNet } from "./charnet.js";
+import { photoPixels } from "./photo.js";
 
 const SUPERSAMPLE = 4;
 const PEN = 0.042;
@@ -25,6 +26,7 @@ const state = {
   groups: null,
   strokes: SAMPLE.map((stroke) => stroke.slice()),
   sample: true,
+  photo: null,
   active: null,
   frame: 0,
 };
@@ -60,6 +62,15 @@ function drawPad() {
   state.frame = 0;
   const size = pad.width;
   padContext.clearRect(0, 0, size, size);
+  if (state.photo) {
+    const { bitmap } = state.photo;
+    const scale = Math.min(size / bitmap.width, size / bitmap.height);
+    const width = bitmap.width * scale;
+    const height = bitmap.height * scale;
+    padContext.globalAlpha = 1;
+    padContext.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height);
+    return;
+  }
   padContext.globalAlpha = state.sample ? 0.4 : 1;
   pen(padContext, getComputedStyle(pad).color, size * PEN);
   for (const stroke of state.strokes) trace(padContext, stroke, ([x, y]) => [x * size, y * size]);
@@ -188,11 +199,11 @@ function mode() {
 
 function predict() {
   if (!state.model) return;
-  if (!state.strokes.length) {
+  if (!state.photo && !state.strokes.length) {
     showEmpty();
     return;
   }
-  const pixels = rasterize(state.strokes, state.model.input);
+  const pixels = state.photo ? state.photo.pixels : rasterize(state.strokes, state.model.input);
   showSeen(pixels);
   const start = performance.now();
   const logits = state.model.logits(pixels);
@@ -202,8 +213,9 @@ function predict() {
 }
 
 function dropSample() {
-  if (!state.sample) return;
+  if (!state.sample && !state.photo) return;
   state.sample = false;
+  state.photo = null;
   state.strokes = [];
   hint.hidden = true;
 }
@@ -216,7 +228,7 @@ function clear() {
 }
 
 function undo() {
-  if (state.sample) return clear();
+  if (state.sample || state.photo) return clear();
   state.strokes.pop();
   drawPad();
   predict();
@@ -262,6 +274,36 @@ pad.addEventListener("pointerup", finish);
 pad.addEventListener("pointercancel", finish);
 $("undo").addEventListener("click", undo);
 $("clear").addEventListener("click", clear);
+
+$("photo").addEventListener("change", async (event) => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (!file || !state.model) return;
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    glyph.textContent = "!";
+    confidence.textContent = "Can't open that file";
+    kind.textContent = "Use a JPG or PNG photo";
+    return;
+  }
+  const pixels = photoPixels(bitmap, state.model.input);
+  if (!pixels) {
+    glyph.textContent = "?";
+    glyph.classList.add("empty");
+    confidence.textContent = "No writing found";
+    kind.textContent = "Use a photo of one dark character on plain paper";
+    return;
+  }
+  state.sample = false;
+  state.strokes = [];
+  state.photo = { bitmap, pixels };
+  hint.textContent = "Your photo. Draw on the pad to switch back to drawing.";
+  hint.hidden = false;
+  drawPad();
+  predict();
+});
 for (const input of document.querySelectorAll('input[name="mode"]')) input.addEventListener("change", predict);
 
 document.addEventListener("keydown", (event) => {

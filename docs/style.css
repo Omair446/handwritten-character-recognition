@@ -93,6 +93,7 @@ a {
 
 .pill,
 button,
+.upload,
 .modes label {
   display: inline-flex;
   align-items: center;
@@ -109,9 +110,15 @@ button,
 
 .pill:hover,
 button:hover,
+.upload:hover,
 .modes label:hover {
   background: var(--ink);
   color: var(--paper);
+}
+
+#photo:focus-visible + .upload {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .stage {
@@ -503,6 +510,7 @@ button:hover,
 
   .pill,
   button,
+  .upload,
   .modes label {
     padding: 0 11px;
   }

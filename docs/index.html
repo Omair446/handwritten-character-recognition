@@ -29,6 +29,8 @@
       <div class="tools">
         <button id="undo" type="button" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
         <button id="clear" type="button" aria-keyshortcuts="Escape">Clear</button>
+        <input type="file" id="photo" class="sr-only" accept="image/*">
+        <label for="photo" class="upload">Upload photo</label>
         <fieldset class="modes">
           <legend class="sr-only">Which characters to consider</legend>
           <input type="radio" name="mode" id="mode-all" value="all" checked>
@@ -61,7 +63,7 @@
 
     <figure class="seen">
       <canvas id="seen" width="28" height="28"></canvas>
-      <figcaption>What the network sees: your strokes redrawn into the 28 × 28 format of the EMNIST training images.</figcaption>
+      <figcaption>What the network sees: your character scaled into the 28 × 28 format of the EMNIST training images.</figcaption>
     </figure>
   </main>
 

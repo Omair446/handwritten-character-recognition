@@ -1,6 +1,6 @@
 # Handwritten Character Recognition
 
-A convolutional neural network that recognizes handwritten digits and letters. It is trained on EMNIST Balanced with PyTorch, reaches 90.02% accuracy on the held-out test set, and runs directly in the browser without any ML library.
+A convolutional neural network that recognizes handwritten digits and letters, drawn on screen or uploaded as a photo. It is trained on EMNIST Balanced with PyTorch, reaches 90.02% accuracy on the held-out test set, and runs directly in the browser without any ML library.
 
 **Live demo:** [omair446.github.io/handwritten-character-recognition](https://omair446.github.io/handwritten-character-recognition/)
 
@@ -73,7 +73,8 @@ The demo in `docs/` is a static page, so GitHub Pages can host it for free.
 
 1. The drawing is stored as vector strokes. Before each prediction the strokes are redrawn white on black so the character fills a 24-pixel box centered in a 28 × 28 grid, with a 2.9-pixel pen. This mirrors how the EMNIST images were produced, and the pen width matches the median stroke width measured on the training set.
 2. `export_web.py` folds every batch norm into the convolution before it, writes the weights as raw float32 to `docs/model/charnet.bin` next to a JSON manifest, and checks the exported layers against PyTorch before saving.
-3. `docs/charnet.js` runs the forward pass in plain JavaScript: convolution, max pooling and dense layers. Its outputs match PyTorch to within 1e-5, and one prediction takes about 30 ms on a modest CPU.
+3. **Upload photo** accepts a picture of one handwritten character. `docs/photo.js` cleans it the same way as `predict.py`: it detects a light or dark background, finds the ink, thickens thin pen strokes and centers the character.
+4. `docs/charnet.js` runs the forward pass in plain JavaScript: convolution, max pooling and dense layers. Its outputs match PyTorch to within 1e-5, and one prediction takes about 30 ms on a modest CPU.
 
 ## Getting started
 
