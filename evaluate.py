@@ -5,8 +5,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from hcr.data import load_emnist, prepare_batch
-from hcr.model import load_model
+from hcr.benchmark import measure_latency
+from hcr.data import load_emnist
+from hcr.model import load_model, predict_proba
 from hcr.plots import plot_confusion, plot_history, plot_predictions
 
 
@@ -20,15 +21,6 @@ def parse_args():
     parser.add_argument("--mistakes", type=int, default=12)
     parser.add_argument("--seed", type=int, default=7)
     return parser.parse_args()
-
-
-@torch.no_grad()
-def predict(model, images, mean, std, batch_size):
-    probs = []
-    for start in range(0, len(images), batch_size):
-        batch = prepare_batch(images[start : start + batch_size], mean, std)
-        probs.append(model(batch).softmax(dim=1))
-    return torch.cat(probs)
 
 
 def per_class_scores(matrix, classes):
@@ -72,7 +64,7 @@ def main():
     classes = checkpoint["classes"]
     images, labels, _ = load_emnist(args.data_dir, checkpoint["split"], train=False)
 
-    probs = predict(model, images, checkpoint["mean"], checkpoint["std"], args.batch_size)
+    probs = predict_proba(model, images, checkpoint["mean"], checkpoint["std"], args.batch_size)
     preds = probs.argmax(dim=1)
     top3 = probs.topk(3, dim=1).indices
     accuracy = (preds == labels).float().mean().item()
@@ -96,6 +88,15 @@ def main():
     for pair in confusions:
         print(f"  {pair['true']} -> {pair['pred']}  {pair['count']:4d}  ({pair['rate']:.1%} of {pair['true']})")
 
+    devices = [torch.device("cpu")] + ([torch.device("cuda")] if torch.cuda.is_available() else [])
+    latency = [measure_latency(model, device) for device in devices]
+    print("\ninference latency")
+    for row in latency:
+        print(
+            f"  {row['device']} ({row['threads']} threads): one image {row['single_ms']:.2f} ms, "
+            f"batch of {row['batch_size']} {row['batch_ms']:.1f} ms ({row['images_per_second']:,} images/s)"
+        )
+
     assets = Path(args.assets)
     assets.mkdir(parents=True, exist_ok=True)
     metrics = {
@@ -104,6 +105,7 @@ def main():
         "accuracy": round(accuracy, 4),
         "top3_accuracy": round(top3_accuracy, 4),
         "macro_f1": round(macro_f1, 4),
+        "latency": latency,
         "top_confusions": confusions,
         "per_class": scores,
     }

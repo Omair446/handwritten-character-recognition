@@ -87,6 +87,26 @@ def plot_confusion(matrix, classes, path):
         plt.close(fig)
 
 
+def plot_worst(entries, path, cols=5):
+    rows = int(np.ceil(len(entries) / cols))
+    with plt.rc_context(STYLE | {"axes.grid": False}):
+        fig, axes = plt.subplots(rows, cols, figsize=(cols * 2.1, rows * 2.45), squeeze=False)
+        for ax in axes.flat:
+            ax.set_axis_off()
+        for ax, (image, row) in zip(axes.flat, entries, strict=False):
+            ax.imshow(image, cmap="gray", vmin=0, vmax=255)
+            ax.set_title(
+                f"#{row['rank']}  true {row['true']}, read {row['pred']}\n"
+                f"{row['confidence']:.0%} sure, P(true) {row['p_true']:.2%}",
+                fontsize=9,
+                pad=5,
+            )
+        fig.suptitle("The 20 worst test predictions, ranked by loss", x=0.01, ha="left", fontsize=12)
+        fig.tight_layout()
+        fig.savefig(path, dpi=160)
+        plt.close(fig)
+
+
 def confidence_text(score):
     return ">99%" if score >= 0.995 else f"{score:.0%}"
 

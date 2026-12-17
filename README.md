@@ -38,6 +38,45 @@ For reference, the original [EMNIST paper](https://arxiv.org/abs/1702.05373) rep
 
 ![Random test samples](assets/test_samples.png)
 
+### Compared with non-neural baselines
+
+To check that the CNN is worth it, `baseline.py` trains three classic scikit-learn models on exactly the same 101,520 training images and scores them on the same test set.
+
+| Model | Input features | Test accuracy | Top-3 accuracy | Macro F1 | Training time | One image |
+| --- | --- | --- | --- | --- | --- | --- |
+| **CNN (this project)** | raw pixels | **90.02%** | **99.43%** | **0.899** | about 28 min | 0.78 ms |
+| Random forest, 100 trees | raw pixels | 80.55% | 95.27% | 0.804 | 40 s | 22.9 ms |
+| Linear SVM, trained with SGD | HOG | 80.44% | 95.06% | 0.803 | 24 s | 0.62 ms |
+| Logistic regression | raw pixels | 66.95% | 87.04% | 0.668 | 122 s | 0.21 ms |
+
+The CNN makes about half as many mistakes as the best baseline (10.0% of the test set against 19.5%). A linear model on raw pixels is far behind, but the same kind of linear model jumps from 67% to 80% when it gets HOG features, which describe the direction of edges in each small cell of the image. That shows how much features matter, and the CNN goes further because it learns its own features instead of using fixed ones. All times are on the same 2-core CPU. The random forest is slow for a single image because it starts parallel workers for every call, which pays off only on large batches.
+
+### Inference speed
+
+`evaluate.py` times the model in PyTorch, taking the median of hundreds of runs after a warm-up. It adds a GPU row automatically when CUDA is available.
+
+| Where it runs | One image | Batch of 256 | Throughput |
+| --- | --- | --- | --- |
+| PyTorch, CPU (2 threads) | 0.78 ms | 70 ms | 3,647 images/s |
+| Browser demo, plain JavaScript | about 32 ms | | |
+
+The browser version is slower because it uses plain loops instead of optimized matrix libraries. It is still fast enough to answer as soon as you lift your finger.
+
+### Error analysis: the 20 worst predictions
+
+`error_analysis.py` ranks every test image by its loss (how little probability the model gave the correct label) and saves the 20 worst to [assets/error_analysis.md](assets/error_analysis.md) with this figure:
+
+![The 20 worst predictions](assets/worst_predictions.png)
+
+Looking at each of the 20 images one by one:
+
+- **15 have a wrong label in the dataset.** The image clearly does not show its label, and most show exactly what the model predicted: #1 is labeled F but is a d, #5 is labeled D but is an M, #12 is labeled h but is a T, and #17 is labeled N but is a V. In these cases the model is right and the label is wrong.
+- **2 confuse d with D** (#13 and #16). EMNIST scales every character to the same size, so the height difference between a lowercase and a capital letter is lost and only the shape is left.
+- **1 is a segmentation error** (#7). The image holds two characters but is labeled 0.
+- **2 are fragments** that don't look like their label: #8 is a single slash labeled S, and #19 is a crossed stroke labeled L.
+
+So the model's most confident "mistakes" are mostly label noise, and the true accuracy is slightly higher than the 90.02% measured. Over all 1,876 mistakes, the pattern is different: 71.6% are between look-alike characters (0/O, 1/I/L, 2/Z, 5/S, 9/g/q, F/f, 6/b, U/V, C/L), and in 76.3% the correct answer was the model's second guess, which is why top-3 accuracy reaches 99.43%. The model is also less sure when it is wrong (59.1% average confidence) than when it is right (89.1%). Two ways to improve: find and fix noisy labels with a tool like cleanlab before training, and keep the original character height as an extra input to separate case pairs like d and D.
+
 ## How it works
 
 ### Data
@@ -112,10 +151,12 @@ The samples are real handwriting from the EMNIST test set. `predict.py` also han
 ```bash
 python train.py
 python evaluate.py
+python baseline.py
+python error_analysis.py
 python export_web.py
 ```
 
-`train.py` downloads EMNIST (about 560 MB) into `data/` on the first run, trains on a GPU automatically when one is available, and keeps the best checkpoint in `checkpoints/`. Useful options are `--epochs`, `--batch-size`, `--lr`, `--no-augment` and `--split`, which trains on another EMNIST split (`digits`, `letters`, `mnist`, `byclass` or `bymerge`). `evaluate.py` writes the test metrics and the figures in `assets/`, and `export_web.py` updates the model files the web demo loads. The [Colab notebook](notebooks/train_on_colab.ipynb) runs the same steps on a free GPU.
+`train.py` downloads EMNIST (about 560 MB) into `data/` on the first run, trains on a GPU automatically when one is available, and keeps the best checkpoint in `checkpoints/`. Useful options are `--epochs`, `--batch-size`, `--lr`, `--no-augment` and `--split`, which trains on another EMNIST split (`digits`, `letters`, `mnist`, `byclass` or `bymerge`). `evaluate.py` writes the test metrics, the latency benchmark and the figures in `assets/`. `baseline.py` trains the three non-neural baselines (about 4 minutes on a CPU), `error_analysis.py` writes the worst-predictions report, and `export_web.py` updates the model files the web demo loads. The [Colab notebook](notebooks/train_on_colab.ipynb) runs the same steps on a free GPU.
 
 ### Run the demo locally
 
@@ -149,14 +190,17 @@ handwritten-character-recognition/
 │   ├── model.py         CharNet and checkpoint loading
 │   ├── preprocess.py    turns any character image into EMNIST format
 │   ├── export.py        batch norm folding, weight packing, NumPy reference
-│   └── plots.py         training curves, confusion matrix, sample grid
+│   ├── benchmark.py     inference latency measurement
+│   └── plots.py         training curves, confusion matrix, sample grids
 ├── train.py
 ├── evaluate.py
+├── baseline.py          logistic regression, linear SVM and random forest baselines
+├── error_analysis.py    report on the 20 worst test predictions
 ├── predict.py
 ├── export_web.py
 ├── checkpoints/         trained model and training history
 ├── docs/                web demo served by GitHub Pages
-├── assets/              figures and metrics shown in this README
+├── assets/              figures, metrics and reports shown in this README
 ├── samples/             handwritten examples from the EMNIST test set
 ├── notebooks/           Colab notebook for GPU training
 └── tests/

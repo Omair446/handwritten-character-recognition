@@ -4,6 +4,16 @@
   "accuracy": 0.9002,
   "top3_accuracy": 0.9943,
   "macro_f1": 0.8993,
+  "latency": [
+    {
+      "device": "cpu",
+      "threads": 2,
+      "single_ms": 0.78,
+      "batch_size": 256,
+      "batch_ms": 70.2,
+      "images_per_second": 3647
+    }
+  ],
   "top_confusions": [
     {
       "true": "O",
